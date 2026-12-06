@@ -42,6 +42,10 @@ Pure logic is unit-tested outside the game with Lua 5.x:
 bash tests/all.sh lua
 ```
 
+## License
+
+MIT, see `LICENSE`. The bundled libraries in `Libs/` keep their own licenses.
+
 ## Credits
 
 Inspired by [Spy](https://www.curseforge.com/wow/addons/spy) (Immolation, Slipjack) and its
