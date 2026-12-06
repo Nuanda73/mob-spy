@@ -10,6 +10,7 @@ local FOOTER = 14   -- status line at the bottom: warnings and "+N" rows that do
 local WIDTH = 230
 local DRAW_INTERVAL = 0.25 -- at most 4 redraws a second
 local COLORS = { hostile = "ff4040", neutral = "ffd100" }
+local STALE_COLOR = "808080" -- out of nameplate range, remembered for a while
 local RANK_TAGS = { normal = "", elite = "+", rare = " R", rareelite = " R+" }
 local WATCHED_ICON = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1" -- star raid marker
 -- The default UI font has no ő and ű; the game's Arial Narrow is used for the window texts.
@@ -130,7 +131,7 @@ local function draw()
 		local row, data = rows[i], i <= shown and list[i] or nil
 		if data then
 			row.icon:SetTexture(data.questIcon or (data.watched and WATCHED_ICON) or nil)
-			row.name:SetText(("|cff%s%s%s|r"):format(COLORS[data.reaction] or "ffffff", data.name,
+			row.name:SetText(("|cff%s%s%s|r"):format(data.stale and STALE_COLOR or COLORS[data.reaction] or "ffffff", data.name,
 				RANK_TAGS[data.rank] or ""))
 			row.info:SetText(("×%d  %s"):format(data.count, MobSpy.Logic.LevelText(data)))
 		else

@@ -71,11 +71,33 @@ function test_scan_dedups_tokens()
 	assertEq(n, 1)
 end
 
-function test_scan_drops_gone()
-	mock.units.nameplate1 = mob()
+function test_scan_keeps_gone_for_a_while() -- out of nameplate range, but likely still near
+	MobSpy.Scanner.units = {}
+	mock.time = 100; mock.units.nameplate1 = mob()
 	MobSpy.Scanner.Scan({ "nameplate1", "target" })
 	mock.units.nameplate1 = nil
+	mock.time = 159
+	local kept = MobSpy.Scanner.Scan({ "nameplate1", "target" })["Creature-0-1-2-3-476-00001"]
+	assertEq(kept and kept.stale, true)
+	mock.time = 160
 	assertEq(next(MobSpy.Scanner.Scan({ "nameplate1", "target" })), nil)
+end
+
+function test_scan_seen_again_not_stale()
+	MobSpy.Scanner.units = {}
+	mock.units.nameplate1 = mob()
+	MobSpy.Scanner.Scan({ "nameplate1" })
+	MobSpy.Scanner.Scan({})
+	local u = MobSpy.Scanner.Scan({ "nameplate1" })["Creature-0-1-2-3-476-00001"]
+	assertEq(u.stale, nil)
+end
+
+function test_scan_forgets_dead_at_once()
+	MobSpy.Scanner.units = {}
+	mock.units.nameplate1 = mob()
+	MobSpy.Scanner.Scan({ "nameplate1" })
+	mock.units.nameplate1.dead = true
+	assertEq(next(MobSpy.Scanner.Scan({ "nameplate1" })), nil)
 end
 
 function test_seen_names()

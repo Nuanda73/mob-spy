@@ -65,3 +65,15 @@ function test_mixed_row_hidden_when_only_neutral()
 	MobSpy.Refresh()
 	assertEq(#out.rows, 0)
 end
+
+function test_nameplates_command_turns_on_minor_mobs()
+	setup()
+	local set, refreshed = {}, false
+	C_CVar = { SetCVar = function(name, value) set[name] = value end }
+	InCombatLockdown = function() return false end
+	MobSpy.Scanner.Refresh = function() refreshed = true end
+	MobSpy.Print = function() end
+	SlashCmdList.MOBSPY("nameplates")
+	assertEq(set.nameplateShowEnemies, "1"); assertEq(set.nameplateShowAll, "1")
+	assertEq(set.nameplateShowEnemyMinus, "1"); assertEq(refreshed, true)
+end

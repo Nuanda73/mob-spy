@@ -43,13 +43,14 @@ local RANK_ORDER = { normal = 1, elite = 2, rare = 3, rareelite = 4 }
 
 -- Units (by GUID) -> one row per normalized name. A row is hostile if any of its units is,
 -- takes the rarest rank and the first quest icon; skull levels (-1) only set row.skull.
+-- A row is stale when every unit of it is out of sight (remembered by the scanner).
 function Logic.Group(units)
 	local byKey, rows = {}, {}
 	for guid, unit in pairs(units) do
 		local row = byKey[unit.key]
 		if not row then
 			row = { key = unit.key, name = unit.name, count = 0, skull = false, reaction = unit.reaction,
-				rank = unit.rank, guids = {} }
+				rank = unit.rank, guids = {}, stale = true }
 			byKey[unit.key] = row
 			rows[#rows + 1] = row
 		end
@@ -64,6 +65,7 @@ function Logic.Group(units)
 		if unit.reaction == "hostile" then row.reaction = "hostile" end
 		if (RANK_ORDER[unit.rank] or 1) > (RANK_ORDER[row.rank] or 1) then row.rank = unit.rank end
 		row.questIcon = row.questIcon or unit.questIcon
+		row.stale = row.stale and unit.stale == true -- grey only when no unit of it is in sight
 	end
 	return rows
 end

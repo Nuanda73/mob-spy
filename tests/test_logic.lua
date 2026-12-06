@@ -82,3 +82,11 @@ end
 function test_normalize_cyrillic()
 	assertEq(MobSpy.Logic.Normalize("ВОЛК Ёж"), "волк ёж")
 end
+
+function test_group_stale_only_when_all_stale()
+	local a, b = u("a", "X"), u("b", "X")
+	a.stale = true
+	assertEq(MobSpy.Logic.Group({ a = a, b = b })[1].stale, false)
+	b.stale = true
+	assertEq(MobSpy.Logic.Group({ a = a, b = b })[1].stale, true)
+end

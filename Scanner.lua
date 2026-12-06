@@ -4,6 +4,7 @@ local Scanner = { units = {}, seenNames = {}, plates = {}, enabled = true }
 MobSpy.Scanner = Scanner
 
 local SCAN_INTERVAL = 1
+local MEMORY = 60 -- seconds a mob stays listed after its nameplate goes (out of range, likely near)
 local RANKS = { normal = "normal", elite = "elite", rare = "rare", rareelite = "rareelite",
 	worldboss = "elite", trivial = "normal", minus = "normal" }
 
@@ -36,14 +37,25 @@ function Scanner.ReadUnit(token)
 	}
 end
 
--- Every mob some token points at now; mobs no token points at any more are gone.
+-- Every mob some token points at now, plus the ones seen in the last MEMORY seconds
+-- (marked stale); a mob seen dead is dropped at once.
 function Scanner.Scan(tokens)
-	local units = {}
+	local now, units, dead = GetTime(), {}, {}
 	for _, token in ipairs(tokens) do
 		local unit = Scanner.ReadUnit(token)
 		if unit and not units[unit.guid] then
+			unit.seen = now
 			units[unit.guid] = unit
 			Scanner.seenNames[unit.key] = Scanner.seenNames[unit.key] or unit.name
+		elseif not unit and Readable(UnitIsDead(token)) then
+			local guid = Readable(UnitGUID(token))
+			if guid then dead[guid] = true end
+		end
+	end
+	for guid, old in pairs(Scanner.units) do
+		if not units[guid] and not dead[guid] and old.seen and now - old.seen < MEMORY then
+			old.stale = true
+			units[guid] = old
 		end
 	end
 	Scanner.units = units
@@ -54,7 +66,7 @@ end
 local function signature(units)
 	local parts = {}
 	for guid, u in pairs(units) do
-		parts[#parts + 1] = table.concat({ guid, tostring(u.level), u.reaction, u.rank, tostring(u.questIcon) }, "|")
+		parts[#parts + 1] = table.concat({ guid, tostring(u.level), u.reaction, u.rank, tostring(u.questIcon), tostring(u.stale) }, "|")
 	end
 	table.sort(parts)
 	return table.concat(parts, ";")

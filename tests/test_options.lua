@@ -76,3 +76,13 @@ function test_options_window_settings()
 	assertEq(MobSpyDB.window.scale, 1.5); assertEq(MobSpyDB.window.header, false); assertEq(applied, 4)
 	assertEq(w.header.get(), false)
 end
+
+function test_options_nameplates_button()
+	setup()
+	local calls = 0
+	MobSpy.TurnOnNameplates = function() calls = calls + 1 end
+	local button = MobSpy.Options.BuildTable().args.general.args.nameplates
+	assertEq(button.type, "execute"); assertEq(button.name, "Turn on enemy nameplates")
+	button.func()
+	assertEq(calls, 1)
+end

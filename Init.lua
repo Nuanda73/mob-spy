@@ -30,12 +30,13 @@ function MobSpy.Refresh()
 	MobSpy.Window.Update(rows, status)
 end
 
-local function turnOnNameplates()
+function MobSpy.TurnOnNameplates()
 	if InCombatLockdown() then
 		MobSpy.Print(MobSpy.L.nameplatesCombat)
 		return
 	end
-	for _, cvar in ipairs({ "nameplateShowEnemies", "nameplateShowAll" }) do
+	-- Minus: the weak "minor" mobs, whose nameplates the client can leave off.
+	for _, cvar in ipairs({ "nameplateShowEnemies", "nameplateShowAll", "nameplateShowEnemyMinus" }) do
 		pcall(C_CVar.SetCVar, cvar, "1")
 	end
 	MobSpy.Print(MobSpy.L.nameplatesDone)
@@ -51,7 +52,8 @@ local function debug()
 	for _ in pairs(MobSpy.Scanner.plates) do plates = plates + 1 end
 	MobSpy.Print(L.debugState:format(yesNo(MobSpy.Quest.Available()), yesNo(MobSpy.Scanner.enabled), count, plates))
 	MobSpy.Print(L.debugCVars:format(tostring(GetCVar("nameplateShowEnemies")),
-		tostring(GetCVar("nameplateShowAll")), tostring(GetCVar("nameplateMaxDistance"))))
+		tostring(GetCVar("nameplateShowAll")), tostring(GetCVar("nameplateShowEnemyMinus")),
+		tostring(GetCVar("nameplateMaxDistance"))))
 	MobSpy.Print(L.debugError:format(tostring(MobSpy.LastError or "-")))
 end
 
@@ -63,7 +65,7 @@ SlashCmdList.MOBSPY = function(msg)
 	elseif cmd == "filter" then
 		MobSpy.Options.Open()
 	elseif cmd == "nameplates" then
-		turnOnNameplates()
+		MobSpy.TurnOnNameplates()
 	elseif cmd == "debug" then
 		debug()
 	else

@@ -6,7 +6,8 @@ name, and puts the mobs your quests need on top with Questie's objective icon.
 ## Features
 
 - Nearby mobs from enemy nameplates, your target and mouseover, one row per name with count
-  and level range (`Defias Thug ×5 9-11`).
+  and level range (`Defias Thug ×5 9-11`). A mob that leaves nameplate range stays listed,
+  greyed, for 60 seconds; one seen dead goes at once.
 - Quest mobs first, marked with the [Questie](https://github.com/Questie/Questie) icon
   (optional dependency; without Questie the list works without quest marks).
 - Filter panel: quest mobs only, hostile/neutral, rank (normal, elite, rare, rare elite),
@@ -23,10 +24,11 @@ name, and puts the mobs your quests need on top with Questie's objective icon.
 |---|---|
 | `/mobspy` | show or hide the window |
 | `/mobspy filter` | open the filter panel |
-| `/mobspy nameplates` | turn on enemy nameplates (MobSpy needs them) |
+| `/mobspy nameplates` | turn on enemy nameplates, also for minor mobs (MobSpy needs them) |
 | `/mobspy debug` | status for bug reports |
 
-The list reaches as far as the client shows nameplates (`nameplateMaxDistance`). MobSpy is
+The list reaches as far as the client shows nameplates (`nameplateMaxDistance`, at most 60
+yards on this client), plus the mobs remembered from the last minute. MobSpy is
 off inside instances.
 
 ## Install

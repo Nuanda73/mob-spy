@@ -130,6 +130,10 @@ function Options.BuildTable()
 						get = function() return MobSpyDB.lang end,
 						set = function(_, value) MobSpyDB.lang = value; MobSpy.SetLanguage(value); changed() end,
 					},
+					nameplates = {
+						type = "execute", order = 4, name = L.nameplates, desc = L.nameplatesDesc, width = "full",
+						func = function() MobSpy.TurnOnNameplates() end,
+					},
 				},
 			},
 		},
