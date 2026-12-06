@@ -1,0 +1,4 @@
+package-as: mob-spy
+
+ignore:
+  - tests
