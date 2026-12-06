@@ -44,7 +44,8 @@ bash tests/all.sh lua
 
 ## License
 
-MIT, see `LICENSE`. The bundled libraries in `Libs/` keep their own licenses.
+MIT, see `LICENSE`. The bundled libraries in `Libs/` keep their own licenses: Ace3 and
+CallbackHandler-1.0 under `Libs/Ace3-LICENSE.txt`, LibStub in the public domain.
 
 ## Credits
 
