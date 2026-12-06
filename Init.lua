@@ -1,0 +1,90 @@
+local MobSpy = MobSpy
+
+local shownKeys, lastAlert = {}, {}
+
+local function nameplatesOn()
+	return GetCVar("nameplateShowEnemies") == "1"
+end
+
+-- Scan result -> filtered rows -> sound for new quest/watched mobs -> window.
+function MobSpy.Refresh()
+	local filter = MobSpyCharDB.filter
+	if filter.questOnly and not MobSpy.Quest.Available() then
+		-- Without Questie (or before it is ready) "quest only" would empty the list, and its
+		-- checkbox is greyed out, so it is ignored; the saved setting is kept.
+		local copy = {}
+		for k, v in pairs(filter) do copy[k] = v end
+		copy.questOnly = false
+		filter = copy
+	end
+	local rows = MobSpy.Logic.Build(MobSpy.Scanner.units, filter, MobSpyDB)
+	MobSpy.Alerts.Play(MobSpy.Alerts.Check(shownKeys, rows, GetTime(), lastAlert))
+	shownKeys = {}
+	for _, row in ipairs(rows) do shownKeys[row.key] = true end
+	local status
+	if not MobSpy.Scanner.enabled then
+		status = MobSpy.L.instanceOff
+	elseif not nameplatesOn() then
+		status = MobSpy.L.nameplatesOff
+	end
+	MobSpy.Window.Update(rows, status)
+end
+
+local function turnOnNameplates()
+	if InCombatLockdown() then
+		MobSpy.Print(MobSpy.L.nameplatesCombat)
+		return
+	end
+	for _, cvar in ipairs({ "nameplateShowEnemies", "nameplateShowAll" }) do
+		pcall(C_CVar.SetCVar, cvar, "1")
+	end
+	MobSpy.Print(MobSpy.L.nameplatesDone)
+	MobSpy.Scanner.Refresh()
+end
+
+local function debug()
+	local L = MobSpy.L
+	local function yesNo(v) return v and L.yes or L.no end
+	local count = 0
+	for _ in pairs(MobSpy.Scanner.units) do count = count + 1 end
+	local plates = 0
+	for _ in pairs(MobSpy.Scanner.plates) do plates = plates + 1 end
+	MobSpy.Print(L.debugState:format(yesNo(MobSpy.Quest.Available()), yesNo(MobSpy.Scanner.enabled), count, plates))
+	MobSpy.Print(L.debugCVars:format(tostring(GetCVar("nameplateShowEnemies")),
+		tostring(GetCVar("nameplateShowAll")), tostring(GetCVar("nameplateMaxDistance"))))
+	MobSpy.Print(L.debugError:format(tostring(MobSpy.LastError or "-")))
+end
+
+SLASH_MOBSPY1 = "/mobspy"
+SlashCmdList.MOBSPY = function(msg)
+	local cmd = (msg or ""):lower():match("^%s*(%S*)")
+	if cmd == "" then
+		MobSpy.Window.Toggle()
+	elseif cmd == "filter" then
+		MobSpy.Options.Open()
+	elseif cmd == "nameplates" then
+		turnOnNameplates()
+	elseif cmd == "debug" then
+		debug()
+	else
+		MobSpy.Print(MobSpy.L.help)
+	end
+end
+
+if CreateFrame then
+	local loader = CreateFrame("Frame")
+	loader:RegisterEvent("ADDON_LOADED")
+	loader:RegisterEvent("PLAYER_LOGIN")
+	loader:SetScript("OnEvent", MobSpy.Guard("Init", function(self, event, name)
+		if event == "ADDON_LOADED" and name == "mob-spy" then
+			MobSpyDB, MobSpyCharDB = MobSpy.Saved.Load(MobSpyDB, MobSpyCharDB)
+			MobSpy.SetLanguage(MobSpyDB.lang)
+		elseif event == "PLAYER_LOGIN" then
+			MobSpy.Window.Create()
+			MobSpy.Scanner.OnChange = function() MobSpy.Refresh() end
+			MobSpy.Quest.Hook(MobSpy.Guard("QuestUpdate", MobSpy.Scanner.Refresh))
+			MobSpy.Scanner.Start()
+			self:UnregisterAllEvents()
+		end
+	end))
+end

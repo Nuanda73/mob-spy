@@ -1,0 +1,20 @@
+## Interface: 16001
+## Title: MobSpy
+## Version: 0.2.0
+## Notes: Lists nearby NPC mobs grouped by name and marks Questie quest mobs.
+## X-Credits: Inspired by Spy (Immolation, Slipjack) and its WoW: Forever port (Zerka). Uses Ace3 (see Libs/Ace3-LICENSE.txt).
+## OptionalDeps: Questie
+## SavedVariables: MobSpyDB
+## SavedVariablesPerCharacter: MobSpyCharDB
+
+Embeds.xml
+Core.lua
+Locale.lua
+Saved.lua
+Logic.lua
+Alerts.lua
+Quest.lua
+Scanner.lua
+Window.lua
+Options.lua
+Init.lua

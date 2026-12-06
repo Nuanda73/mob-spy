@@ -1,0 +1,122 @@
+local function mob(t)
+	local m = { guid = "Creature-0-1-2-3-476-00001", name = "Defias Thug", level = 10, reaction = 2,
+		classification = "normal" }
+	for k, v in pairs(t or {}) do m[k] = v end
+	return m
+end
+
+function test_read_unit_creature()
+	mock.units.nameplate1 = mob()
+	local r = MobSpy.Scanner.ReadUnit("nameplate1")
+	assertEq(r.guid, "Creature-0-1-2-3-476-00001"); assertEq(r.npcId, 476)
+	assertEq(r.name, "Defias Thug"); assertEq(r.key, "defias thug")
+	assertEq(r.level, 10); assertEq(r.reaction, "hostile"); assertEq(r.rank, "normal")
+end
+
+function test_read_unit_neutral()
+	mock.units.nameplate1 = mob({ reaction = 4 })
+	assertEq(MobSpy.Scanner.ReadUnit("nameplate1").reaction, "neutral")
+end
+
+function test_read_unit_player_skipped()
+	mock.units.nameplate1 = mob({ player = true, guid = "Player-1-0000ABCD" })
+	assertEq(MobSpy.Scanner.ReadUnit("nameplate1"), nil)
+end
+
+function test_read_unit_friendly_skipped()
+	mock.units.nameplate1 = mob({ reaction = 5 })
+	assertEq(MobSpy.Scanner.ReadUnit("nameplate1"), nil)
+end
+
+function test_read_unit_dead_skipped()
+	mock.units.nameplate1 = mob({ dead = true })
+	assertEq(MobSpy.Scanner.ReadUnit("nameplate1"), nil)
+end
+
+function test_read_unit_secret()
+	local m = mob(); mock.units.nameplate1 = m; mock.secret[m.name] = true
+	assertEq(MobSpy.Scanner.ReadUnit("nameplate1"), nil)
+	m = mob({ name = "Other" }); mock.units.nameplate2 = m; mock.secret[m.guid] = true
+	assertEq(MobSpy.Scanner.ReadUnit("nameplate2"), nil)
+end
+
+function test_read_unit_pet_guid_skipped()
+	mock.units.nameplate1 = mob({ guid = "Pet-0-1-2-3-476-00001" })
+	assertEq(MobSpy.Scanner.ReadUnit("nameplate1"), nil)
+end
+
+function test_read_unit_vehicle()
+	mock.units.nameplate1 = mob({ guid = "Vehicle-0-1-2-3-99-00001" })
+	assertEq(MobSpy.Scanner.ReadUnit("nameplate1").npcId, 99)
+end
+
+function test_classification_map()
+	local function rank(c) mock.units.t = mob({ classification = c }); return MobSpy.Scanner.ReadUnit("t").rank end
+	assertEq(rank("worldboss"), "elite"); assertEq(rank("trivial"), "normal"); assertEq(rank("minus"), "normal")
+	assertEq(rank("rare"), "rare"); assertEq(rank("rareelite"), "rareelite"); assertEq(rank("elite"), "elite")
+end
+
+function test_read_unit_quest_icon()
+	MobSpy.Quest = { Icon = function(guid) return guid == "Creature-0-1-2-3-476-00001" and "icon" or nil end }
+	mock.units.nameplate1 = mob()
+	assertEq(MobSpy.Scanner.ReadUnit("nameplate1").questIcon, "icon")
+	MobSpy.Quest = nil
+end
+
+function test_scan_dedups_tokens()
+	mock.units.nameplate1 = mob(); mock.units.target = mob()
+	local units = MobSpy.Scanner.Scan({ "nameplate1", "target" })
+	local n = 0
+	for _ in pairs(units) do n = n + 1 end
+	assertEq(n, 1)
+end
+
+function test_scan_drops_gone()
+	mock.units.nameplate1 = mob()
+	MobSpy.Scanner.Scan({ "nameplate1", "target" })
+	mock.units.nameplate1 = nil
+	assertEq(next(MobSpy.Scanner.Scan({ "nameplate1", "target" })), nil)
+end
+
+function test_seen_names()
+	mock.units.nameplate1 = mob()
+	MobSpy.Scanner.Scan({ "nameplate1" })
+	assertEq(MobSpy.Scanner.seenNames["defias thug"], "Defias Thug")
+end
+
+function test_instance_off()
+	mock.units.target = mob(); mock.instance = true
+	local got
+	MobSpy.Scanner.OnChange = function(units) got = units end
+	MobSpy.Scanner.Refresh()
+	assertEq(MobSpy.Scanner.enabled, false); assertEq(next(got), nil)
+	MobSpy.Scanner.OnChange = nil
+end
+
+function test_on_change_only_when_changed()
+	mock.units.target = mob()
+	local calls = 0
+	MobSpy.Scanner.OnChange = function() calls = calls + 1 end
+	MobSpy.Scanner.Refresh()        -- forced
+	MobSpy.Scanner.Tick()           -- same mobs: no call
+	mock.units.target.level = 11
+	MobSpy.Scanner.Tick()           -- level changed: call
+	assertEq(calls, 2)
+	MobSpy.Scanner.OnChange = nil
+end
+
+function test_read_unit_player_controlled_skipped() -- enemy totems and guardians have Creature GUIDs
+	mock.units.nameplate1 = mob({ controlled = true })
+	assertEq(MobSpy.Scanner.ReadUnit("nameplate1"), nil)
+end
+
+function test_on_change_when_nameplates_toggle() -- V key or the options menu, with no mob change
+	mock.units.target = mob(); mock.cvars.nameplateShowEnemies = "1"
+	local calls = 0
+	MobSpy.Scanner.OnChange = function() calls = calls + 1 end
+	MobSpy.Scanner.Refresh()
+	mock.cvars.nameplateShowEnemies = "0"
+	MobSpy.Scanner.Tick()
+	assertEq(calls, 2)
+	MobSpy.Scanner.OnChange = nil
+end

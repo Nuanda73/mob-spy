@@ -1,0 +1,49 @@
+# MobSpy
+
+A World of Warcraft: Forever addon for questing: it lists the NPC mobs around you, grouped by
+name, and puts the mobs your quests need on top with Questie's objective icon.
+
+## Features
+
+- Nearby mobs from enemy nameplates, your target and mouseover, one row per name with count
+  and level range (`Defias Thug ×5 9-11`).
+- Quest mobs first, marked with the [Questie](https://github.com/Questie/Questie) icon
+  (optional dependency; without Questie the list works without quest marks).
+- Filter panel: quest mobs only, hostile/neutral, rank (normal, elite, rare, rare elite),
+  and per-name *watch* (always on top, sound when it appears) or *hide*. Names can be added
+  before you have seen the mob.
+- Sound alert when a new quest mob or watched mob appears (throttled, can be turned off).
+- Left-click a row to target that mob (out of combat).
+- Window style, opacity, scale and title bar can be changed; borderless and transparent works.
+- Window and chat texts in Hungarian (default) or English; the filter panel is English.
+
+## Usage
+
+| Command | |
+|---|---|
+| `/mobspy` | show or hide the window |
+| `/mobspy filter` | open the filter panel |
+| `/mobspy nameplates` | turn on enemy nameplates (MobSpy needs them) |
+| `/mobspy debug` | status for bug reports |
+
+The list reaches as far as the client shows nameplates (`nameplateMaxDistance`). MobSpy is
+off inside instances.
+
+## Install
+
+Copy this folder to `World of Warcraft\_forever_\Interface\AddOns\mob-spy` (the folder must
+be named `mob-spy`).
+
+## Development
+
+Pure logic is unit-tested outside the game with Lua 5.x:
+
+```
+bash tests/all.sh lua
+```
+
+## Credits
+
+Inspired by [Spy](https://www.curseforge.com/wow/addons/spy) (Immolation, Slipjack) and its
+WoW: Forever port (Zerka). Bundles [Ace3](https://www.wowace.com/projects/ace3) libraries,
+see `Libs/Ace3-LICENSE.txt`.
