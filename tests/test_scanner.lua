@@ -142,3 +142,70 @@ function test_on_change_when_nameplates_toggle() -- V key or the options menu, w
 	assertEq(calls, 2)
 	MobSpy.Scanner.OnChange = nil
 end
+
+-- Hidden nameplates: a nameplate's UnitFrame drawn at alpha 0, the target's kept visible.
+local function plateSetup(hide)
+	MobSpyDB = { hidePlates = hide }
+	MobSpy.Scanner.enabled = true
+	MobSpy.Scanner.plates = {}
+	local frames = {}
+	C_NamePlate = { GetNamePlateForUnit = function(token) return frames[token] and { UnitFrame = frames[token] } end }
+	hooksecurefunc = function(t, name, fn)
+		local orig = t[name]
+		t[name] = function(...) orig(...); fn(...) end
+	end
+	UnitIsUnit = function(a, b) return mock.target == a and b == "target" end
+	local function frame(token)
+		local f = { unit = token, alpha = 1, forbidden = false }
+		function f:SetAlpha(a) self.alpha = a end
+		function f:IsForbidden() return self.forbidden end
+		frames[token] = f
+		MobSpy.Scanner.plates[token] = true
+		return f
+	end
+	return frame
+end
+
+function test_hidden_plates_keep_target_visible()
+	local frame = plateSetup(true)
+	local mobPlate, targetPlate = frame("nameplate1"), frame("nameplate2")
+	mock.target = "nameplate2"
+	MobSpy.Scanner.ApplyPlates()
+	assertEq(mobPlate.alpha, 0); assertEq(targetPlate.alpha, 1)
+end
+
+function test_hidden_plate_stays_hidden_when_reset() -- the client or another addon sets alpha back
+	local frame = plateSetup(true)
+	local f = frame("nameplate1")
+	MobSpy.Scanner.ApplyPlates()
+	f:SetAlpha(1)
+	assertEq(f.alpha, 0)
+end
+
+function test_plates_shown_again_when_off()
+	local frame = plateSetup(true)
+	local f = frame("nameplate1")
+	MobSpy.Scanner.ApplyPlates()
+	MobSpyDB.hidePlates = false
+	MobSpy.Scanner.ApplyPlates()
+	assertEq(f.alpha, 1)
+	f:SetAlpha(0.5) -- the hook leaves a visible plate alone
+	assertEq(f.alpha, 0.5)
+end
+
+function test_plates_untouched_when_never_hidden()
+	local frame = plateSetup(false)
+	local f = frame("nameplate1"); f.alpha = 0.7
+	MobSpy.Scanner.ApplyPlates()
+	assertEq(f.alpha, 0.7)
+end
+
+function test_plates_not_hidden_when_forbidden_or_in_instance()
+	local frame = plateSetup(true)
+	local f = frame("nameplate1"); f.forbidden = true
+	MobSpy.Scanner.ApplyPlates()
+	assertEq(f.alpha, 1)
+	f.forbidden = false; MobSpy.Scanner.enabled = false
+	MobSpy.Scanner.ApplyPlates()
+	assertEq(f.alpha, 1)
+end

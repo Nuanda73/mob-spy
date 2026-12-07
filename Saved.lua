@@ -5,7 +5,7 @@ MobSpy.Saved = Saved
 local SCHEMA = 1
 
 local function accountDefaults()
-	return { schema = SCHEMA, hidden = {}, watched = {}, window = { locked = false, style = "tooltip", alpha = 0.75, scale = 1, header = true }, sound = true, lang = "hu" }
+	return { schema = SCHEMA, hidden = {}, watched = {}, window = { locked = false, style = "tooltip", alpha = 0.75, scale = 1, header = true }, sound = true, lang = "hu", hidePlates = false }
 end
 
 local function charDefaults()

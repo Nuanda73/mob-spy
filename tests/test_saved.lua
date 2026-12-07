@@ -1,6 +1,6 @@
 function test_load_empty()
 	local a, c = MobSpy.Saved.Load(nil, nil)
-	assertEq(a.schema, 1); assertEq(a.lang, "hu"); assertEq(a.sound, true)
+	assertEq(a.schema, 1); assertEq(a.lang, "hu"); assertEq(a.sound, true); assertEq(a.hidePlates, false)
 	assertEq(c.schema, 1); assertEq(c.filter.reactions.neutral, true); assertEq(c.filter.questOnly, false)
 end
 

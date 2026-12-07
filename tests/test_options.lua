@@ -86,3 +86,16 @@ function test_options_nameplates_button()
 	button.func()
 	assertEq(calls, 1)
 end
+
+function test_options_hide_plates_toggle()
+	setup()
+	local applied, turnedOn = 0, 0
+	MobSpy.Scanner.ApplyPlates = function() applied = applied + 1 end
+	MobSpy.TurnOnNameplates = function() turnedOn = turnedOn + 1 end
+	local t = MobSpy.Options.BuildTable().args.general.args.hidePlates
+	assertEq(t.get(), false)
+	t.set(nil, true)
+	assertEq(MobSpyDB.hidePlates, true); assertEq(turnedOn, 1); assertEq(applied, 1)
+	t.set(nil, false)
+	assertEq(MobSpyDB.hidePlates, false); assertEq(turnedOn, 1); assertEq(applied, 2)
+end

@@ -134,6 +134,15 @@ function Options.BuildTable()
 						type = "execute", order = 4, name = L.nameplates, desc = L.nameplatesDesc, width = "full",
 						func = function() MobSpy.TurnOnNameplates() end,
 					},
+					hidePlates = {
+						type = "toggle", order = 5, name = L.hidePlates, desc = L.hidePlatesDesc, width = "full",
+						get = function() return MobSpyDB.hidePlates end,
+						set = function(_, on)
+							MobSpyDB.hidePlates = on
+							if on then MobSpy.TurnOnNameplates() end -- hidden ones still have to be on
+							MobSpy.Scanner.ApplyPlates()
+						end,
+					},
 				},
 			},
 		},

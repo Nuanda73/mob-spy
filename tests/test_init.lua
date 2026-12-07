@@ -77,3 +77,42 @@ function test_nameplates_command_turns_on_minor_mobs()
 	assertEq(set.nameplateShowEnemies, "1"); assertEq(set.nameplateShowAll, "1")
 	assertEq(set.nameplateShowEnemyMinus, "1"); assertEq(refreshed, true)
 end
+
+function test_nameplates_command_leaves_range() -- the client draws them to 60 yards whatever is set
+	setup()
+	local set = {}
+	C_CVar = { SetCVar = function(name, value) set[name] = value end }
+	InCombatLockdown = function() return false end
+	MobSpy.Scanner.Refresh = function() end
+	MobSpy.Print = function() end
+	MobSpy.TurnOnNameplates()
+	assertEq(set.nameplateMaxDistance, nil)
+end
+
+local function keepSetup(hide, combat)
+	setup()
+	MobSpyDB.hidePlates = hide
+	mock.cvars.nameplateShowEnemies = "0"; mock.cvars.nameplateShowAll = "0"
+	local set = {}
+	C_CVar = { SetCVar = function(name, value) set[name] = value end }
+	InCombatLockdown = function() return combat end
+	return set
+end
+
+function test_keep_nameplates_on_when_hidden()
+	local set = keepSetup(true, false)
+	MobSpy.KeepNameplatesOn()
+	assertEq(set.nameplateShowEnemies, "1"); assertEq(set.nameplateShowAll, "1")
+end
+
+function test_keep_nameplates_on_waits_for_combat_end()
+	local set = keepSetup(true, true)
+	MobSpy.KeepNameplatesOn()
+	assertEq(next(set), nil)
+end
+
+function test_keep_nameplates_on_only_with_hiding()
+	local set = keepSetup(false, false)
+	MobSpy.KeepNameplatesOn()
+	assertEq(next(set), nil)
+end

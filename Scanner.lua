@@ -72,10 +72,44 @@ local function signature(units)
 	return table.concat(parts, ";")
 end
 
+-- Hidden nameplates: they stay on, so MobSpy reads them, but their UnitFrame is drawn at
+-- alpha 0 (as BetterBlizzPlates does on Forever; alpha is allowed in combat). The target's
+-- stays visible, and nothing is hidden where MobSpy is off.
+local hooked, hidden = {}, {}
+local function wantHidden(frame)
+	return MobSpyDB.hidePlates and Scanner.enabled
+		and Readable(UnitIsUnit(Readable(frame.unit) or "none", "target")) ~= true
+end
+
+local function applyPlate(token)
+	local plate = C_NamePlate.GetNamePlateForUnit(token)
+	local frame = plate and plate.UnitFrame
+	if not frame or frame:IsForbidden() then return end
+	if wantHidden(frame) then
+		if not hooked[frame] then
+			hooked[frame] = true
+			hooksecurefunc(frame, "SetAlpha", function(self, alpha)
+				if alpha ~= 0 and not self:IsForbidden() and wantHidden(self) then self:SetAlpha(0) end
+			end)
+		end
+		hidden[frame] = true
+		frame:SetAlpha(0)
+	elseif hidden[frame] then -- only plates MobSpy hid are given back; others are left alone
+		hidden[frame] = nil
+		frame:SetAlpha(1)
+	end
+end
+
+function Scanner.ApplyPlates()
+	for token in pairs(Scanner.plates) do applyPlate(token) end
+end
+
 local lastSignature
 local function update(force)
 	local inInstance = Readable(IsInInstance())
+	local wasEnabled = Scanner.enabled
 	Scanner.enabled = not inInstance
+	if Scanner.enabled ~= wasEnabled then Scanner.ApplyPlates() end
 	if Scanner.enabled then
 		local tokens = { "target", "mouseover" }
 		for token in pairs(Scanner.plates) do tokens[#tokens + 1] = token end
@@ -112,8 +146,11 @@ function Scanner.Start()
 		Scanner.frame:SetScript("OnEvent", MobSpy.Guard("Scanner", function(_, event, token)
 			if event == "NAME_PLATE_UNIT_ADDED" and type(token) == "string" then
 				Scanner.plates[token] = true
+				applyPlate(token)
 			elseif event == "NAME_PLATE_UNIT_REMOVED" and type(token) == "string" then
 				Scanner.plates[token] = nil
+			elseif event == "PLAYER_TARGET_CHANGED" then
+				Scanner.ApplyPlates()
 			end
 			update(false)
 		end))

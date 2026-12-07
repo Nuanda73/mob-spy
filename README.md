@@ -16,6 +16,9 @@ name, and puts the mobs your quests need on top with Questie's objective icon.
 - Sound alert when a new quest mob or watched mob appears (throttled, can be turned off).
 - Left-click a row to target that mob (out of combat).
 - Window style, opacity, scale and title bar can be changed; borderless and transparent works.
+- *Hide nameplates* setting: the nameplates stay on for MobSpy but are not drawn (your
+  target's stays visible). While it is on, MobSpy turns enemy nameplates back on if the V key
+  or another addon switches them off (after the fight, if in combat).
 - Window and chat texts in Hungarian (default) or English; the filter panel is English.
 
 ## Usage
@@ -24,11 +27,12 @@ name, and puts the mobs your quests need on top with Questie's objective icon.
 |---|---|
 | `/mobspy` | show or hide the window |
 | `/mobspy filter` | open the filter panel |
-| `/mobspy nameplates` | turn on enemy nameplates, also for minor mobs (MobSpy needs them) |
+| `/mobspy nameplates` | turn on enemy nameplates, also for minor mobs (MobSpy needs them; also a button in the settings) |
 | `/mobspy debug` | status for bug reports |
 
-The list reaches as far as the client shows nameplates (`nameplateMaxDistance`, at most 60
-yards on this client), plus the mobs remembered from the last minute. MobSpy is
+The list reaches as far as the client shows nameplates: 60 yards, a larger
+`nameplateMaxDistance` makes no difference on this client. Mobs remembered from the last
+minute are listed too. MobSpy is
 off inside instances.
 
 ## Install

@@ -43,6 +43,15 @@ function MobSpy.TurnOnNameplates()
 	MobSpy.Scanner.Refresh()
 end
 
+-- With "Hide nameplates" on, switching them off (V key, another addon) only blinds MobSpy:
+-- they are turned back on, quietly; in combat the client refuses, so after it.
+function MobSpy.KeepNameplatesOn()
+	if not MobSpyDB.hidePlates or InCombatLockdown() then return end
+	for _, cvar in ipairs({ "nameplateShowEnemies", "nameplateShowAll" }) do
+		if GetCVar(cvar) ~= "1" then pcall(C_CVar.SetCVar, cvar, "1") end
+	end
+end
+
 local function debug()
 	local L = MobSpy.L
 	local function yesNo(v) return v and L.yes or L.no end
@@ -86,7 +95,13 @@ if CreateFrame then
 			MobSpy.Scanner.OnChange = function() MobSpy.Refresh() end
 			MobSpy.Quest.Hook(MobSpy.Guard("QuestUpdate", MobSpy.Scanner.Refresh))
 			MobSpy.Scanner.Start()
-			self:UnregisterAllEvents()
+			MobSpy.KeepNameplatesOn()
+			self:UnregisterEvent("ADDON_LOADED")
+			self:UnregisterEvent("PLAYER_LOGIN")
+			self:RegisterEvent("PLAYER_REGEN_ENABLED")
+			self:RegisterEvent("CVAR_UPDATE")
+		elseif event == "PLAYER_REGEN_ENABLED" or event == "CVAR_UPDATE" then
+			MobSpy.KeepNameplatesOn()
 		end
 	end))
 end
